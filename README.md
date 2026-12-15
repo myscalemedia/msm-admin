@@ -13,24 +13,28 @@ Integrations page and stored encrypted in the database.
 
 ## Put it on Hostinger (admin.myscalemedia.com)
 
-1. **PHP version.** hPanel, Advanced, PHP Configuration: choose PHP 8.2 or newer.
-2. **Add the site.** hPanel, Websites, Add website, and use `admin.myscalemedia.com`.
-   Do **not** move the main domain's nameservers to Hostinger, and do not change the `@` or `www` records: the
-   public website stays on Vercel. Only add one DNS record where the domain's DNS is managed:
-   `A` record, name `admin`, value = the IP address hPanel shows for this site.
+1. **Add the site.** hPanel, Websites, Add website, Custom PHP/HTML (empty) website, "use an existing domain", and
+   type `admin.myscalemedia.com`. Never pick plain `myscalemedia.com`: the public website stays on Vercel, and
+   because the domain's DNS is at Hostinger, hosting the main domain here would point it away from Vercel. Keep the
+   `@` record (A 216.198.79.1) and the `www` record (CNAME to Vercel) as they are. Hostinger adds the `admin` record
+   itself.
+2. **PHP version.** Manage (admin.myscalemedia.com), Advanced, PHP Configuration: choose PHP 8.2 or newer.
 3. **SSL.** hPanel, Security, SSL: install the free certificate for `admin.myscalemedia.com`.
 4. **Database.** hPanel, Databases, MySQL Databases: create a database and a user with a strong password.
    Keep the three values (database name, user, password); the host is `localhost`.
-5. **Code from GitHub.** hPanel, Advanced, Git: repository URL, branch `main`, folder empty (the site's own folder).
+5. **Code from GitHub.** First empty the site's `public_html` folder (File Manager: delete Hostinger's
+   `default.php`), because Git can only deploy into an empty folder. Then Advanced, Git: repository
+   `https://github.com/myscalemedia/msm-admin.git`, branch `main`, directory left empty (the site's own folder).
    If the repository is private, copy the SSH key hPanel shows into GitHub (repository Settings, Deploy keys).
    Press Deploy. Turn on Auto deployment and paste its webhook URL into GitHub (repository Settings, Webhooks), so
    every push to `main` updates the site.
 6. **Install.** Open `https://admin.myscalemedia.com/install`, fill in the database values, your name, email and a
    new password (at least 10 characters), then press Install. The installer creates the tables, the encryption key,
    the website secret, the cron key and the browser-push keys.
-7. **Background sync.** hPanel, Advanced, Cron Jobs: type **PHP**, and paste the file path shown in the dashboard
-   (Settings, Background sync; it ends in `/app/cron-cli.php`). Run it every 15 minutes. (hPanel does not accept
-   special characters such as `>` or `"` in cron commands, which is why it runs a file instead of opening an address.)
+7. **Background sync.** hPanel, Advanced, Cron Jobs: type **PHP**. Hostinger fills in the start of the command
+   (`/usr/bin/php /home/<account>/`); after it, paste the path shown in the dashboard (Settings, Background sync; it
+   ends in `/app/cron-cli.php`). Run it every 15 minutes. (hPanel does not accept special characters such as `>` or
+   `"` in cron commands, which is why it runs a file instead of opening an address.)
 8. **Website forms.** In the dashboard, Settings, Website forms: copy `ADMIN_WEBHOOK_URL` and
    `WEBSITE_WEBHOOK_SECRET` into the website's Vercel project (Settings, Environment Variables), then redeploy the
    website. `https://myscalemedia.com/api/contact?status=1` should then show the dashboard as set.

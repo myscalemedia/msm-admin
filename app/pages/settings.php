@@ -79,6 +79,9 @@ $secretBox = function (string $id, string $value, string $label): string {
 $copyBox = fn(string $id, string $value, string $label) => '<div class="secret"><label class="sr-only" for="' . $id . '">' . e($label) . '</label><input class="input mono" id="' . $id . '" value="' . e($value) . '" readonly><button type="button" class="btn btn--sm" data-copy="#' . $id . '">' . icon('copy', 15) . 'Copy</button></div>';
 $check = fn(bool $ok, string $html) => '<div class="check-item ' . ($ok ? 'is-ok' : 'is-no') . '">' . icon($ok ? 'checkCircle' : 'alert') . '<div>' . $html . '</div></div>';
 $cronUrl = $base . '/api/cron?key=' . setting('cron_secret');
+// Hostinger's cron form fills in "/usr/bin/php /home/<account>/" itself; the rest of the path is typed after it.
+$cronFile = ROOT . '/app/cron-cli.php';
+$cronRest = preg_match('#^/home/[^/]+/(.+)$#', $cronFile, $cm) ? $cm[1] : $cronFile;
 
 ob_start(); ?>
 <main class="page stack" style="gap:18px;max-width:1000px">
@@ -168,10 +171,11 @@ ob_start(); ?>
       <div class="panel__body stack">
         <ol class="steps">
           <li>In Hostinger: Websites, Manage (admin.myscalemedia.com), Advanced, Cron Jobs.</li>
-          <li>Type: <b>PHP</b>. Paste the file path below into the command box.</li>
+          <li>Type: <b>PHP</b>. Hostinger fills in the start of the command itself; after it, paste the path below.</li>
           <li>Common settings: once every 15 minutes (minute <code>*/15</code>, every hour, day, month and weekday). Save.</li>
         </ol>
-        <?= $copyBox('cron-path', ROOT . '/app/cron-cli.php', 'File for the cron job (type PHP)') ?>
+        <?= $copyBox('cron-path', $cronRest, 'Path to paste after the filled-in start (type PHP)') ?>
+        <?= $copyBox('cron-full', '/usr/bin/php ' . $cronFile, 'Or, with type Custom, this whole command') ?>
         <details><summary class="intg__meta" style="cursor:pointer">Another host whose cron can only open an address?</summary>
           <div class="stack" style="margin-top:10px"><?= $secretBox('cron-url', $cronUrl, 'Cron address') ?><small class="mute">Open this address every 15 minutes. It contains a private key; if it ever leaks, reinstall to get a new one.</small></div>
         </details>
