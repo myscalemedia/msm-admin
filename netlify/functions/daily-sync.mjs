@@ -3,7 +3,7 @@
 import postgres from "postgres";
 
 export default async () => {
-  const dbUrl = process.env.NETLIFY_DB_URL || process.env.DATABASE_URL;
+  const dbUrl = ["NETLIFY_DB_URL", "NETLIFY_DATABASE_URL", "NETLIFY_DATABASE_URL_UNPOOLED", "DATABASE_URL"].map((n) => (process.env[n] || "").trim()).find(Boolean);
   const site = (process.env.APP_URL || process.env.URL || "").replace(/\/+$/, "");
   if (!dbUrl || !site) return new Response("Not set up", { status: 200 });
   const sql = postgres(dbUrl, { max: 1, prepare: false, ssl: "require", connect_timeout: 15, onnotice: () => {} });

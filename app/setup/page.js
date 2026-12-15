@@ -6,6 +6,7 @@ import InstallButton from "./InstallButton";
 import OwnerForm from "./OwnerForm";
 import { schemaState, adminCount } from "@/lib/setup";
 import { getSession } from "@/lib/auth";
+import { DB_VARS } from "@/lib/env";
 
 export const metadata = { title: "Setup" };
 export const dynamic = "force-dynamic";
@@ -28,7 +29,12 @@ export default async function SetupPage() {
       <section className="panel"><div className="panel__body" style={{ paddingTop: 12 }}>
         <div className="check-list">
           <Item ok={schema !== "no_db"}>
-            {schema !== "no_db" ? "Database: connected (Netlify Database)." : <>No database yet. In Netlify open this project, then <b>Data &amp; Storage</b>, <b>Database</b>, and create one. Then <b>Deploys</b>, <b>Trigger deploy</b>, and reload this page.</>}
+            {schema !== "no_db" ? "Database: connected (Netlify Database)." : (
+              <div className="stack" style={{ gap: 6 }}>
+                <span>No database yet. In Netlify open this project, then <b>Data &amp; Storage</b>, <b>Database</b>, and create one. Then <b>Deploys</b>, <b>Trigger deploy</b>, <b>Deploy project</b>, wait until it says Published, and reload this page.</span>
+                <small className="mute">This deploy does not have a database address ({DB_VARS.join(", ")}).</small>
+              </div>
+            )}
           </Item>
           <Item ok={schema === "installed"}>
             {schema === "installed" ? "Tables and keys are ready." : schema === "no_db" ? "Tables: waiting for the database." : (
