@@ -1,0 +1,10 @@
+# Netlify builds the dashboard from GitHub (Next.js is detected by itself).
+# The database: Netlify Database (Data & Storage > Database); its address arrives as NETLIFY_DB_URL.
+[build]
+  command = "npm run build"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[functions]
+  node_bundler = "esbuild"

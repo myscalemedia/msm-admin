@@ -1,0 +1,17 @@
+"use client";
+import { useActionState } from "react";
+import { setNewPassword } from "@/lib/actions/auth";
+import { Submit, FormMessage } from "@/components/forms";
+
+export default function ResetForm({ token }) {
+  const [state, action] = useActionState(setNewPassword, null);
+  return (
+    <form action={action} className="stack">
+      <FormMessage state={state} />
+      <input type="hidden" name="token" value={token} />
+      <label className="field"><span>New password</span><input className="input" type="password" name="password" autoComplete="new-password" minLength={10} required autoFocus /></label>
+      <label className="field"><span>Type it again</span><input className="input" type="password" name="confirm" autoComplete="new-password" minLength={10} required /></label>
+      <Submit pendingText="Saving…">Save password</Submit>
+    </form>
+  );
+}
