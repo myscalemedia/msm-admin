@@ -159,7 +159,7 @@ ob_start(); ?>
           <?php if ($filter): ?><?= hidden('filter', $filter) ?><?php endif; ?>
           <input class="input" type="search" name="q" value="<?= e($qs) ?>" placeholder="Search names, emails, subjects" aria-label="Search conversations">
         </form>
-        <div class="row" style="justify-content:space-between">
+        <div class="row inbox__bar">
           <nav class="tabs" aria-label="Filter">
             <?php foreach (['' => 'All', 'unread' => 'Unread', 'archived' => 'Archived'] as $k => $label): ?>
               <a class="tab" href="<?= e(href($base, ['filter' => $k, 'q' => $qs])) ?>"<?= cur($filter === $k) ?>><?= e($label) ?></a>

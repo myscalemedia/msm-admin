@@ -282,7 +282,9 @@ button.tab { border: 0; background: none; font-family: inherit; cursor: pointer;
 /* ------------------------------------------------------------------ inbox */
 .inbox { display: grid; grid-template-columns: 370px minmax(0, 1fr); height: calc(100dvh - 64px); }
 .inbox__list { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); background: var(--surface); }
-.inbox__tools { display: grid; gap: 10px; padding: 14px 14px 10px; border-bottom: 1px solid var(--line); }
+.inbox__tools { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 14px 14px 10px; border-bottom: 1px solid var(--line); }
+.inbox__bar { justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.inbox__bar .tabs { overflow: visible; }
 .inbox__scroll { flex: 1; overflow-y: auto; }
 .convo { position: relative; display: flex; gap: 12px; padding: 13px 16px 13px 14px; border-bottom: 1px solid var(--line); transition: background 0.12s var(--ease); }
 .convo:hover { background: var(--raised); }
