@@ -1,11 +1,6 @@
-node_modules/
-.next/
-out/
-.env
-.env.*
-!.env.example
-.vercel
-*.log
+# Private: database login and generated secrets, written by /install
+storage/config.php
+storage/*.txt
+storage/logs/*
+!storage/logs/.gitkeep
 .DS_Store
-private-keys-for-vercel.txt
-lib/schema.generated.js
