@@ -164,9 +164,17 @@ ob_start(); ?>
         <div class="field"><span><code>WEBSITE_WEBHOOK_SECRET</code></span><?= $secretBox('wh-secret', setting('website_webhook_secret'), 'Webhook secret') ?><small>Keep this private. It proves a form really came from your website.</small></div>
       </div></section>
 
-    <section class="panel"><div class="panel__head"><div><h2>Background sync</h2><p>Checks Gmail, Instagram and Facebook for anything missed and keeps Gmail's instant updates switched on. Add it as a cron job in Hostinger (Advanced, Cron Jobs), every 15 minutes.</p></div></div>
+    <section class="panel"><div class="panel__head"><div><h2>Background sync</h2><p>Checks Gmail, Instagram and Facebook for anything missed and keeps Gmail's instant updates switched on. Set it up once as a cron job that runs every 15 minutes.</p></div></div>
       <div class="panel__body stack">
-        <div class="field"><span>Command for the cron job</span><?= $secretBox('cron-cmd', 'curl -fsS "' . $cronUrl . '" > /dev/null 2>&1', 'Cron command') ?><small>Contains a private key. If it ever leaks, reinstall to get a new one.</small></div>
+        <ol class="steps">
+          <li>In Hostinger: Websites, Manage (admin.myscalemedia.com), Advanced, Cron Jobs.</li>
+          <li>Type: <b>PHP</b>. Paste the file path below into the command box.</li>
+          <li>Common settings: once every 15 minutes (minute <code>*/15</code>, every hour, day, month and weekday). Save.</li>
+        </ol>
+        <?= $copyBox('cron-path', ROOT . '/app/cron-cli.php', 'File for the cron job (type PHP)') ?>
+        <details><summary class="intg__meta" style="cursor:pointer">Another host whose cron can only open an address?</summary>
+          <div class="stack" style="margin-top:10px"><?= $secretBox('cron-url', $cronUrl, 'Cron address') ?><small class="mute">Open this address every 15 minutes. It contains a private key; if it ever leaks, reinstall to get a new one.</small></div>
+        </details>
       </div></section>
   <?php endif; ?>
 
@@ -179,7 +187,7 @@ ob_start(); ?>
       <?= $check($cfg['meta'], 'Meta (Instagram, Facebook): app ID and secret, on the Integrations page') ?>
       <?= $check($cfg['zoom'], 'Zoom: client ID and secret, on the Integrations page') ?>
       <?= $check($cfg['push'], 'Browser notifications: keys made by the installer') ?>
-      <?= $check($cfg['cron'], 'Background sync: the cron key (above)') ?>
+      <?= $check($cfg['cron'], 'Background sync: the cron job (above)') ?>
       <?= $check($cfg['smtp'] || $cfg['resend'] || is_connected('gmail'), 'Sending email: Gmail connected, or SMTP or Resend filled in (above)') ?>
     </div></section>
 </main>

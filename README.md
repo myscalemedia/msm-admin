@@ -28,8 +28,9 @@ Integrations page and stored encrypted in the database.
 6. **Install.** Open `https://admin.myscalemedia.com/install`, fill in the database values, your name, email and a
    new password (at least 10 characters), then press Install. The installer creates the tables, the encryption key,
    the website secret, the cron key and the browser-push keys.
-7. **Background sync.** In the dashboard, Settings, Background sync: copy the command. hPanel, Advanced, Cron Jobs,
-   Custom: paste it and run it every 15 minutes.
+7. **Background sync.** hPanel, Advanced, Cron Jobs: type **PHP**, and paste the file path shown in the dashboard
+   (Settings, Background sync; it ends in `/app/cron-cli.php`). Run it every 15 minutes. (hPanel does not accept
+   special characters such as `>` or `"` in cron commands, which is why it runs a file instead of opening an address.)
 8. **Website forms.** In the dashboard, Settings, Website forms: copy `ADMIN_WEBHOOK_URL` and
    `WEBSITE_WEBHOOK_SECRET` into the website's Vercel project (Settings, Environment Variables), then redeploy the
    website. `https://myscalemedia.com/api/contact?status=1` should then show the dashboard as set.

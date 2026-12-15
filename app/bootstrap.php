@@ -41,6 +41,7 @@ require APP . '/push.php';
 require APP . '/mail.php';
 require APP . '/ingest.php';
 require APP . '/website.php';
+require APP . '/sync.php';
 require APP . '/integrations/store.php';
 require APP . '/integrations/oauth.php';
 require APP . '/integrations/google.php';
