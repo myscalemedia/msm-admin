@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import Icon from "./Icon";
 import { Submit, FormMessage } from "./forms";
 import { changePassword, addAdmin } from "@/lib/actions/auth";
-import { markAllActivityRead } from "@/lib/actions/notifications";
+import { markAllActivityRead, saveEmailAlerts, sendTestEmailAlert, sendTestPush, removeDevice } from "@/lib/actions/notifications";
 
 export function MarkAllRead() {
   const [pending, start] = useTransition();
@@ -29,6 +29,7 @@ const b64ToBytes = (s) => { const p = "=".repeat((4 - (s.length % 4)) % 4), raw 
 
 // Browser push: asks permission, subscribes this browser and saves it on the server.
 export function PushToggle({ publicKey }) {
+  const router = useRouter();
   const [st, setSt] = useState("checking");
   const [msg, setMsg] = useState(null);
   useEffect(() => {
@@ -51,7 +52,8 @@ export function PushToggle({ publicKey }) {
       const res = await fetch("/api/push", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(sub.toJSON()) });
       if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message || "Could not save");
       setSt("on");
-      setMsg({ message: "Browser notifications are on for this browser." });
+      setMsg({ message: "Alerts are on for this device. Send a test to check." });
+      router.refresh();
     } catch (e) { setMsg({ error: e.message }); }
   }
   async function disable() {
@@ -59,7 +61,8 @@ export function PushToggle({ publicKey }) {
     const sub = reg && (await reg.pushManager.getSubscription());
     if (sub) { await fetch("/api/push", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpoint: sub.endpoint }) }); await sub.unsubscribe(); }
     setSt("off");
-    setMsg({ message: "Browser notifications are off for this browser." });
+    setMsg({ message: "Alerts are off for this device." });
+    router.refresh();
   }
   async function test() {
     const res = await fetch("/api/push", { method: "PUT" });
@@ -69,10 +72,10 @@ export function PushToggle({ publicKey }) {
   return (
     <div className="stack" style={{ gap: 10 }}>
       <FormMessage state={msg} />
-      {st === "unsupported" ? <p className="mute">This browser does not support push notifications. On iPhone, add the dashboard to the Home Screen first (Share, Add to Home Screen), then open it from there.</p> : null}
+      {st === "unsupported" ? <p className="mute">This browser cannot show alerts. On iPhone or iPad: open this page in Safari, tap Share, then Add to Home Screen. Open the dashboard from that new icon, sign in, and come back here.</p> : null}
       {st === "blocked" ? <p className="mute">Notifications are blocked for this site. Allow them in the browser's site settings, then reload.</p> : null}
       <div className="btn-row">
-        {st === "off" ? <button type="button" className="btn btn--primary" onClick={enable}><Icon name="bell" />Turn on for this browser</button> : null}
+        {st === "off" ? <button type="button" className="btn btn--primary" onClick={enable}><Icon name="bell" />Turn on alerts on this device</button> : null}
         {st === "on" ? <><button type="button" className="btn" onClick={test}>Send a test</button><button type="button" className="btn btn--ghost" onClick={disable}>Turn off</button></> : null}
       </div>
     </div>
@@ -109,5 +112,56 @@ export function AddAdmin() {
         <Submit pendingText="Adding…">Add</Submit>
       </div>
     </form>
+  );
+}
+
+// Email alerts for new client messages: on/off, who gets them, and a test (owner edits; admins can test).
+export function EmailAlerts({ on, emails, fallback, canEdit, gmail }) {
+  const [state, action] = useActionState(saveEmailAlerts, null);
+  const [pending, start] = useTransition();
+  const [msg, setMsg] = useState(null);
+  const router = useRouter();
+  return (
+    <div className="stack" style={{ gap: 10, maxWidth: 560 }}>
+      <FormMessage state={msg || state} />
+      {canEdit ? (
+        <form action={action} className="stack" style={{ gap: 10 }}>
+          <label className="row" style={{ gap: 8, alignItems: "center" }}><input type="checkbox" name="email_on" defaultChecked={on} /> <span>Send an email for every new client message and inquiry</span></label>
+          <label className="field"><span>Send them to</span>
+            <textarea className="textarea" name="emails" rows={2} defaultValue={emails.join(", ")} placeholder={fallback.join(", ")} />
+            <small>Separate addresses with commas. Empty means everyone who can sign in{fallback.length ? ` (${fallback.join(", ")})` : ""}.{gmail ? ` For new Gmail emails, ${gmail} itself is skipped: that email is already in its inbox and the Gmail app shows it.` : ""}</small>
+          </label>
+          <div className="btn-row">
+            <Submit pendingText="Saving…">Save</Submit>
+            <button type="button" className="btn" disabled={pending} onClick={() => start(async () => { setMsg(await sendTestEmailAlert()); router.refresh(); })}>{pending ? "Sending…" : "Send a test email"}</button>
+          </div>
+        </form>
+      ) : (
+        <div className="btn-row"><button type="button" className="btn" disabled={pending} onClick={() => start(async () => { setMsg(await sendTestEmailAlert()); router.refresh(); })}>{pending ? "Sending…" : "Send a test email"}</button></div>
+      )}
+    </div>
+  );
+}
+
+// Phones and browsers that get push alerts, with a test and remove for each.
+export function DeviceList({ devices }) {
+  const [pending, start] = useTransition();
+  const [msg, setMsg] = useState(null);
+  const router = useRouter();
+  const run = (fn) => start(async () => { setMsg(await fn()); router.refresh(); });
+  if (!devices.length) return <p className="mute" style={{ fontSize: 13.5 }}>No phone or browser gets alerts yet. Turn them on above, on each phone and computer you use.</p>;
+  return (
+    <div className="stack" style={{ gap: 8 }}>
+      <FormMessage state={msg} />
+      <div>{devices.map((d) => (
+        <div key={d.endpoint} className="device">
+          <Icon name="bell" size={16} />
+          <span className="grow"><b style={{ fontWeight: 600 }}>{d.name}</b> <span className="mute">· {d.who} · added {d.added}</span></span>
+          <button type="button" className="btn btn--sm" disabled={pending} onClick={() => run(() => sendTestPush(d.endpoint))}>Test</button>
+          <button type="button" className="btn btn--sm btn--ghost" disabled={pending} onClick={() => { if (confirm(`Stop alerts on ${d.name}?`)) run(() => removeDevice(d.endpoint)); }}>Remove</button>
+        </div>
+      ))}</div>
+      <div className="btn-row"><button type="button" className="btn btn--sm" disabled={pending} onClick={() => run(() => sendTestPush())}>Test all devices</button></div>
+    </div>
   );
 }

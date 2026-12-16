@@ -29,7 +29,7 @@ export default async function SetupPage() {
       <section className="panel"><div className="panel__body" style={{ paddingTop: 12 }}>
         <div className="check-list">
           <Item ok={schema !== "no_db"}>
-            {schema !== "no_db" ? "Database: connected (Netlify Database)." : (
+            {schema !== "no_db" ? `Database: connected${process.env.NETLIFY_DB_URL && !process.env.DATABASE_URL ? " (Netlify Database)" : ""}.` : (
               <div className="stack" style={{ gap: 6 }}>
                 <span>No database yet. In Netlify open this project, then <b>Data &amp; Storage</b>, <b>Database</b>, and create one. Then <b>Deploys</b>, <b>Trigger deploy</b>, <b>Deploy project</b>, wait until it says Published, and reload this page.</span>
                 <small className="mute">This deploy does not have a database address ({DB_VARS.join(", ")}).</small>

@@ -37,8 +37,8 @@ ok(!(await verifyWebsiteSignature(body, null)), "no signature is refused");
 
 // meta signature
 const mb = '{"object":"page"}';
-ok(verifyMetaSignature(mb, "sha256=" + createHmac("sha256", "meta-secret-for-tests").update(mb).digest("hex")), "Meta webhook with the app secret's signature is accepted");
-ok(!verifyMetaSignature(mb, "sha256=00"), "bad Meta signature is refused");
+ok(await verifyMetaSignature(mb, "sha256=" + createHmac("sha256", "meta-secret-for-tests").update(mb).digest("hex")), "Meta webhook with the app secret's signature is accepted");
+ok(!(await verifyMetaSignature(mb, "sha256=00")), "bad Meta signature is refused");
 
 // gmail MIME
 const raw = buildMime({ from: "me@example.com", to: "client@example.com\r\nBcc: evil@example.com", subject: "Re: Prijs – offerte", text: "Hello ✓\nLine 2", inReplyTo: "<m1@mail.gmail.com>", references: "<m0@x>", attachments: [{ name: "brief \"v2\".pdf", type: "application/pdf", data: Buffer.from("%PDF-1.4 test") }] });
@@ -72,6 +72,22 @@ ok(fromLocal("2026-02-30", "10:00") === null && fromLocal("bad", "10:00") === nu
 
 // redirects after sign-in stay on this site
 ok(safeNext("/inbox?c=1") === "/inbox?c=1" && safeNext("//evil.com") === "/" && safeNext("https://evil.com") === "/" && safeNext("/\\evil") === "/", "sign-in redirect only goes to pages of this dashboard");
+
+// alert emails carry a marker header, so the Gmail import can skip them (no alert loops)
+const { ALERT_HEADER } = await import("../lib/integrations/gmail.js");
+const alertRaw = Buffer.from(buildMime({ from: "me@x.com", to: "me@x.com", subject: "New message", text: "hi", headers: { [ALERT_HEADER]: "1", "Bad Header": "x" } }), "base64url").toString();
+ok(/\r\nX-MSM-Alert: 1\r\n/.test(alertRaw) && !/Bad Header/.test(alertRaw), "alert emails carry the X-MSM-Alert header (and only safe header names)");
+// alert recipients
+const { parseEmails, validEmail } = await import("../lib/notify.js");
+const pe = parseEmails(" A@x.com, b@y.org;a@x.com\nc@z.io ");
+ok(pe.length === 3 && pe[0] === "a@x.com" && pe.every(validEmail) && !validEmail("nope") && !validEmail("a@b"), "alert email list is cleaned and checked");
+// the regular check: every 60 minutes on Netlify Database, every 10 elsewhere
+const { intervalMinutes, dueNow } = await import("../netlify/functions/check-inbox.mjs");
+ok(intervalMinutes({ NETLIFY_DB_URL: "postgres://x" }) === 720 && intervalMinutes({ DATABASE_URL: "postgres://x" }) === 10 && intervalMinutes({ NETLIFY_DB_URL: "x", CHECK_EVERY_MINUTES: "20" }) === 20 && intervalMinutes({ NETLIFY_DB_URL: "x", DATABASE_URL: "y" }) === 10, "check interval follows the database");
+const hourRuns = Array.from({ length: 6 }, (_, i) => dueNow(Date.UTC(2026, 0, 1, 5, i * 10), 60)).filter(Boolean).length;
+const dayRuns = Array.from({ length: 144 }, (_, i) => dueNow(Date.UTC(2026, 0, 1, 0, i * 10), 720)).filter(Boolean).length;
+const tenRuns = Array.from({ length: 6 }, (_, i) => dueNow(Date.UTC(2026, 0, 1, 5, i * 10), 10)).filter(Boolean).length;
+ok(hourRuns === 1 && tenRuns === 6 && dayRuns === 2, "hourly check runs once an hour, 12-hourly twice a day, 10-minute check every time");
 
 console.log(failed ? `\n${failed} check(s) failed` : "\nall checks passed");
 process.exit(failed ? 1 : 0);

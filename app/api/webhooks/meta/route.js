@@ -3,6 +3,7 @@
 import { secrets } from "@/lib/secrets";
 import { safeEqual } from "@/lib/crypto";
 import { verifyMetaSignature, handleMetaWebhook } from "@/lib/integrations/meta";
+import { updateSettings } from "@/lib/integrations/store";
 
 export const maxDuration = 30;
 
@@ -15,12 +16,13 @@ export async function GET(request) {
 
 export async function POST(request) {
   const raw = await request.text();
-  if (!verifyMetaSignature(raw, request.headers.get("x-hub-signature-256"))) return new Response("Bad signature", { status: 401 });
+  if (!(await verifyMetaSignature(raw, request.headers.get("x-hub-signature-256")))) return new Response("Bad signature", { status: 401 });
   try {
     const r = await handleMetaWebhook(JSON.parse(raw));
+    await updateSettings("meta", { last_webhook_at: new Date().toISOString() }).catch(() => {});
     return Response.json({ ok: true, ...r });
   } catch (e) {
     console.error("[meta webhook]", e.message);
-    return Response.json({ ok: false }, { status: 200 }); // 200 so Meta does not switch the webhook off; the daily sync catches up
+    return Response.json({ ok: false }, { status: 200 }); // 200 so Meta does not switch the webhook off; the regular check catches up
   }
 }

@@ -50,15 +50,19 @@ export default async function InboxPage({ params, searchParams }) {
   const base = channel ? `/inbox/${CHANNELS[channel].path}` : "/inbox";
   const filter = ["unread", "archived"].includes(sp.filter) ? sp.filter : "";
   const q = cleanSearch(sp.q);
+  const PAGE = 150;
+  const shown = Math.min(3000, Math.max(PAGE, Math.round(Number(sp.n) / PAGE) * PAGE || PAGE)); // "Show older" adds a page
 
   let list = sb.from("conversations").select("id, channel, subject, contact_name, contact_address, last_message_at, preview, unread_count, archived")
-    .order("last_message_at", { ascending: false, nullsFirst: false }).limit(150);
+    .order("last_message_at", { ascending: false, nullsFirst: false }).limit(shown + 1);
   if (channel) list = list.eq("channel", channel);
   if (filter === "archived") list = list.eq("archived", true);
   else list = list.eq("archived", false);
   if (filter === "unread") list = list.gt("unread_count", 0);
   if (q) list = list.or(`contact_name.ilike.%${q}%,contact_address.ilike.%${q}%,subject.ilike.%${q}%,preview.ilike.%${q}%`);
-  const { data: convs, error } = await list;
+  const { data: rowsPlus, error } = await list;
+  const more = (rowsPlus || []).length > shown;
+  const convs = (rowsPlus || []).slice(0, shown);
 
   const openId = typeof sp.c === "string" && /^[0-9a-f-]{36}$/i.test(sp.c) ? sp.c : null;
   let conv = null, msgs = [];
@@ -98,7 +102,7 @@ export default async function InboxPage({ params, searchParams }) {
           <div className="inbox__scroll">
             {error ? <div className="empty"><b>Could not load conversations</b>{error.message}</div> : null}
             {(convs || []).map((c) => (
-              <Link key={c.id} href={href(base, { filter, q, c: c.id })} className={`convo${c.unread_count ? " is-unread" : ""}`} aria-current={c.id === openId ? "true" : undefined}>
+              <Link key={c.id} href={href(base, { filter, q, n: shown > PAGE ? shown : "", c: c.id })} className={`convo${c.unread_count ? " is-unread" : ""}`} aria-current={c.id === openId ? "true" : undefined}>
                 <span className="avatar">{initials(c.contact_name || c.contact_address)}<span className="avatar__ch"><Icon name={channelIcon(c.channel)} /></span></span>
                 <span className="grow">
                   <span className="convo__top"><span className="convo__name">{c.contact_name || (c.channel === "gmail" || c.channel === "website" ? c.contact_address : null) || "Unknown sender"}</span><time dateTime={c.last_message_at}>{ago(c.last_message_at)}</time></span>
@@ -108,6 +112,7 @@ export default async function InboxPage({ params, searchParams }) {
                 {c.unread_count ? <span className="sr-only">{c.unread_count} unread</span> : null}
               </Link>
             ))}
+            {more ? <div style={{ padding: 12, textAlign: "center" }}><Link className="btn btn--sm" href={href(base, { filter, q, n: shown + PAGE, c: openId || "" })} scroll={false}>Show older conversations</Link></div> : null}
             {!error && !(convs || []).length ? (
               <div className="empty">
                 <b>{q ? "No conversations match" : filter === "unread" ? "All caught up" : "No conversations yet"}</b>
